@@ -1,0 +1,175 @@
+import os
+import re
+
+# Diccionario global para almacenar alumnos por legajo
+alumnos_dict = {}
+
+def leer_alumnos():
+    """Lee el archivo alumnos.txt y retorna una lista de alumnos."""
+    alumnos = []
+    try:
+        # Si el archivo no existe, lo crea vacío
+        if not os.path.exists("alumnos.txt"):
+            with open("alumnos.txt", "w") as f:
+                pass
+            print("Archivo alumnos.txt creado vacío.")
+        
+        # Lee el archivo
+        with open("alumnos.txt", "r") as f:
+            for linea in f:
+                linea = linea.strip()
+                if linea:
+                    nombre, apellido, legajo, nota = linea.split(";")
+                    alumnos.append({
+                        "nombre": nombre,
+                        "apellido": apellido,
+                        "legajo": legajo,
+                        "nota": float(nota)
+                    })
+                    # Actualiza el diccionario global
+                    alumnos_dict[legajo] = {
+                        "nombre": nombre,
+                        "apellido": apellido,
+                        "nota": float(nota)
+                    }
+    except FileNotFoundError:
+        print("Error: No se pudo leer el archivo alumnos.txt.")
+    except Exception as e:
+        print(f"Error al leer el archivo: {e}")
+    return alumnos
+
+def validar_cadena(texto):
+    """Valida que la cadena contenga solo letras."""
+    return bool(re.match("^[a-zA-ZáéíóúÁÉÍÓÚñÑ ]+$", texto))
+
+def validar_legajo(legajo):
+    """Valida que el legajo tenga 5 dígitos."""
+    return bool(re.match("^\d{5}$", legajo))
+
+def validar_nota(nota):
+    """Valida que la nota sea un número entre 1 y 10."""
+    try:
+        nota = float(nota)
+        return 1 <= nota <= 10
+    except ValueError:
+        return False
+
+def validar_existe_alumno(legajo):
+    """Valida si el legajo ya existe en el diccionario."""
+    return legajo in alumnos_dict
+
+def agregar_alumno():
+    """Solicita datos de un nuevo alumno y lo agrega al archivo."""
+    print("\n--- Agregar nuevo alumno ---")
+    
+    # Validar nombre
+    while True:
+        nombre = input("Ingrese nombre (solo letras): ").strip()
+        if validar_cadena(nombre):
+            break
+        print("Error: El nombre debe contener solo letras.")
+    
+    # Validar apellido
+    while True:
+        apellido = input("Ingrese apellido (solo letras): ").strip()
+        if validar_cadena(apellido):
+            break
+        print("Error: El apellido debe contener solo letras.")
+    
+    # Validar legajo
+    while True:
+        legajo = input("Ingrese legajo (5 dígitos): ").strip()
+        if validar_legajo(legajo):
+            if validar_existe_alumno(legajo):
+                print(f"El legajo {legajo} ya existe en el archivo alumnos.txt, no se permite su escritura.")
+                return
+            break
+        print("Error: El legajo debe tener exactamente 5 dígitos.")
+    
+    # Validar nota
+    while True:
+        nota = input("Ingrese nota promedio (1-10): ").strip()
+        if validar_nota(nota):
+            break
+        print("Error: La nota debe ser un número entre 1 y 10.")
+    
+    # Agregar al archivo
+    try:
+        with open("alumnos.txt", "a") as f:
+            f.write(f"{nombre};{apellido};{legajo};{nota}\n")
+        # Actualizar diccionario
+        alumnos_dict[legajo] = {
+            "nombre": nombre,
+            "apellido": apellido,
+            "nota": float(nota)
+        }
+        print("Alumno agregado exitosamente.")
+    except Exception as e:
+        print(f"Error al escribir en el archivo: {e}")
+
+def guardar_aprobados():
+    """Genera el archivo aprobados.txt con alumnos con nota >= 6 y lo muestra."""
+    try:
+        with open("aprobados.txt", "w") as f:
+            for alumno in leer_alumnos():
+                if alumno["nota"] >= 6:
+                    f.write(f"{alumno['nombre']};{alumno['apellido']};{alumno['legajo']};{alumno['nota']}\n")
+        
+        # Mostrar contenido de aprobados.txt
+        print("\n--- Contenido de aprobados.txt ---")
+        try:
+            with open("aprobados.txt", "r") as f:
+                contenido = f.read()
+                if contenido:
+                    print(contenido)
+                else:
+                    print("No hay alumnos aprobados.")
+        except FileNotFoundError:
+            print("No se encontró el archivo aprobados.txt.")
+        except Exception as e:
+            print(f"Error al leer aprobados.txt: {e}")
+    except Exception as e:
+        print(f"Error al generar aprobados.txt: {e}")
+
+def mostrar_alumnos():
+    """Muestra todos los alumnos con su nota promedio."""
+    alumnos = leer_alumnos()
+    print("\n--- Lista de alumnos ---")
+    if alumnos:
+        for alumno in alumnos:
+            print(f"Nombre: {alumno['nombre']} {alumno['apellido']}, Legajo: {alumno['legajo']}, Nota: {alumno['nota']}")
+    else:
+        print("No hay alumnos registrados.")
+
+def menu():
+    """Muestra el menú y gestiona las opciones."""
+    while True:
+        print("\n--- Menú ---")
+        print("1. Ver alumnos")
+        print("2. Agregar alumno")
+        print("3. Generar y mostrar archivo de aprobados")
+        print("4. Salir")
+        
+        opcion = input("Seleccione una opción (1-4): ").strip()
+        
+        if opcion == "1":
+            mostrar_alumnos()
+        elif opcion == "2":
+            agregar_alumno()
+        elif opcion == "3":
+            guardar_aprobados()
+        elif opcion == "4":
+            print("¡Hasta luego!")
+            break
+        else:
+            print("Opción inválida. Por favor, seleccione una opción válida.")
+
+def main():
+    """Función principal que inicia el programa."""
+    # Cargar alumnos al iniciar para poblar el diccionario
+    leer_alumnos()
+    # Iniciar el menú
+    menu()
+
+if __name__ == "__main__":
+    main()
